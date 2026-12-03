@@ -71,7 +71,7 @@ if(ref){
   placementNote.textContent='Direct registrations use the placement rule set by Super Admin.';
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-if(employeeParam)document.getElementById('employeeCode').value=employeeParam;
+if(employeeParam){document.getElementById('employeeCode').value=employeeParam.toUpperCase();document.getElementById('accountType').value='wholesale';}
 const accountTypeSelect=document.getElementById('accountType');
 const wholesaleFields=document.getElementById('wholesaleFields');
 const wholesaleRequired=['shopName','shopOwner','shopAddress','shopState','shopDistrict','shopCity','shopPincode','employeeCode','wholesaleSide'];
@@ -80,6 +80,7 @@ accountTypeSelect.addEventListener('change',()=>{
  wholesaleFields.style.display=isWholesale?'block':'none';
  wholesaleRequired.forEach(id=>{document.getElementById(id).required=isWholesale;});
 });
+if(employeeParam)accountTypeSelect.dispatchEvent(new Event('change'));
 document.getElementById('captureShopGps').addEventListener('click',()=>{
  const btn=document.getElementById('captureShopGps');
  if(!navigator.geolocation){alert('GPS is not supported by this browser.');return;}
@@ -104,13 +105,32 @@ registerForm.addEventListener('submit',async e=>{
  const accountType=document.getElementById('accountType').value;
  const confirm=document.getElementById('confirm').value;
  const referrer=refInput.value.trim();
+ const employeeCode=document.getElementById('employeeCode').value.trim().toUpperCase();
+ const wholesaleSide=document.getElementById('wholesaleSide').value.trim().toLowerCase();
+ const shop={
+  shop_name:document.getElementById('shopName').value.trim(),
+  owner_name:document.getElementById('shopOwner').value.trim(),
+  full_address:document.getElementById('shopAddress').value.trim(),
+  state:document.getElementById('shopState').value.trim(),
+  district:document.getElementById('shopDistrict').value.trim(),
+  city:document.getElementById('shopCity').value.trim(),
+  pincode:document.getElementById('shopPincode').value.trim(),
+  latitude:document.getElementById('shopLatitude').value.trim()||null,
+  longitude:document.getElementById('shopLongitude').value.trim()||null
+ };
  if(!['retail','wholesale'].includes(accountType)){msg.className='message error';msg.textContent='Please choose Retail or Wholesale account type.';return;}
  if(password!==confirm){msg.className='message error';msg.textContent='Passwords do not match.';return;}
  if(password.length<8){msg.className='message error';msg.textContent='Password must be at least 8 characters.';return;}
- if(referrer && !['left','right'].includes(side)){msg.className='message error';msg.textContent='Please open the correct LEFT or RIGHT referral link. A referral must include ?ref=USERNAME&side=left or right.';return;}
+ if(referrer && accountType==='retail' && !['left','right'].includes(side)){msg.className='message error';msg.textContent='Please open the correct LEFT or RIGHT referral link. A referral must include ?ref=USERNAME&side=left or right.';return;}
+ if(accountType==='wholesale'){
+  if(!shop.shop_name||!shop.owner_name||!shop.full_address||!shop.state||!shop.district||!shop.city||! /^[0-9]{6}$/.test(shop.pincode)){msg.className='message error';msg.textContent='Please complete all Shop Details and enter a valid 6-digit pincode.';return;}
+  if(!employeeCode){msg.className='message error';msg.textContent='Please enter the Employee ID provided by Rupee Mart.';return;}
+  if(!['left','right'].includes(wholesaleSide)){msg.className='message error';msg.textContent='Please choose LEFT or RIGHT Binary Placement.';return;}
+ }
  button.disabled=true;button.textContent='Creating account…';msg.className='message';msg.textContent='';
  try{
-  const response=await fetch(FM_AUTH_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':FM_PUBLISHABLE_KEY},body:JSON.stringify({action:'register',name,username,mobile,password,account_type:accountType,referrer:accountType==='retail'?(referrer||null):null,side:accountType==='retail'&&referrer?side:null,employee_code:accountType==='wholesale'?employeeCode:null,wholesale_side:accountType==='wholesale'?wholesaleSide:null,shop:accountType==='wholesale'?shop:null})});
+  const payload={action:'register',name,username,mobile,password,account_type:accountType,referrer:accountType==='retail'?(referrer||null):null,side:accountType==='retail'&&referrer?side:null,employee_code:accountType==='wholesale'?employeeCode:null,wholesale_side:accountType==='wholesale'?wholesaleSide:null,shop:accountType==='wholesale'?shop:null};
+  const response=await fetch(FM_AUTH_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':FM_PUBLISHABLE_KEY},body:JSON.stringify(payload)});
   const result=await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
   if(!response.ok||!result.success)throw new Error(result.error||'Registration failed.');
   msg.className='message ok';msg.textContent='Account created successfully. User ID: '+result.profile.user_code+'. Account type: '+(result.profile.account_type||accountType).toUpperCase()+'. Account status: INACTIVE. Redirecting to login…';
