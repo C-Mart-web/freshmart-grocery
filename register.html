@@ -21,6 +21,26 @@
     <div class="field"><label for="username">Choose username</label><input id="username" autocomplete="username" placeholder="e.g. ravi123" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._]+" title="Use letters, numbers, dots or underscores"></div>
     <div class="field"><label for="mobile">Mobile number</label><input id="mobile" autocomplete="tel" inputmode="numeric" placeholder="10-digit mobile" required pattern="[6-9][0-9]{9}" maxlength="10"></div>
     <div class="field full"><label for="accountType">Account Type *</label><select id="accountType" required><option value="">Choose account type</option><option value="retail">Retail Customer</option><option value="wholesale">Wholesale Customer</option></select><div class="passwordnote">Retail and Wholesale accounts have separate product prices and order minimums.</div></div>
+     <div class="field full" id="wholesaleFields" style="display:none;border:1px solid #cfe6d5;background:#f7fcf8;border-radius:14px;padding:14px">
+      <h3 style="margin:0 0 12px;color:#0f6b38;font-size:16px">Wholesale Shop Details</h3>
+      <div class="field"><label for="shopName">Shop Name *</label><input id="shopName" maxlength="140" placeholder="Enter shop name"></div>
+      <div class="field"><label for="shopOwner">Shop Owner Name *</label><input id="shopOwner" maxlength="120" placeholder="Enter owner name"></div>
+      <div class="field"><label for="shopAddress">Full Shop Address *</label><input id="shopAddress" maxlength="500" placeholder="Door no, street, landmark"></div>
+      <div class="grid">
+       <div class="field"><label for="shopState">State *</label><input id="shopState" maxlength="80" placeholder="State"></div>
+       <div class="field"><label for="shopDistrict">District *</label><input id="shopDistrict" maxlength="80" placeholder="District"></div>
+       <div class="field"><label for="shopCity">City / Town *</label><input id="shopCity" maxlength="100" placeholder="City"></div>
+       <div class="field"><label for="shopPincode">Pincode *</label><input id="shopPincode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit pincode"></div>
+      </div>
+      <div class="field"><label for="employeeCode">Employee ID *</label><input id="employeeCode" maxlength="40" placeholder="Enter Employee ID"></div>
+      <div class="field"><label for="wholesaleSide">Binary Placement *</label><select id="wholesaleSide"><option value="">Choose side</option><option value="left">LEFT</option><option value="right">RIGHT</option></select></div>
+      <div class="grid">
+       <div class="field"><label for="shopLatitude">GPS Latitude</label><input id="shopLatitude" readonly placeholder="Not captured"></div>
+       <div class="field"><label for="shopLongitude">GPS Longitude</label><input id="shopLongitude" readonly placeholder="Not captured"></div>
+      </div>
+      <button class="primary" id="captureShopGps" type="button" style="margin-top:0">Capture Shop GPS Location</button>
+      <div class="passwordnote">GPS is optional during registration. Allow location permission and capture the location while at the shop.</div>
+     </div>
     <div class="field"><label for="password">Create password</label><input id="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8"><div class="passwordnote">Use at least 8 characters.</div></div>
     <div class="field"><label for="confirm">Confirm password</label><input id="confirm" type="password" autocomplete="new-password" placeholder="Re-enter password" required minlength="8"></div>
     <div class="field"><label for="placement">Placement side</label><select id="placement" disabled><option value="">Admin-controlled auto-placement</option><option value="left">LEFT</option><option value="right">RIGHT</option></select><div class="passwordnote" id="placementNote">Direct registration placement is controlled by Super Admin settings.</div></div>
@@ -40,6 +60,7 @@ const FM_AUTH_ENDPOINT=FM_SUPABASE_URL+'/functions/v1/clever-service';
 const params=new URLSearchParams(location.search);
 const ref=params.get('ref')||params.get('referrer')||'';
 const side=(params.get('side')||'').toLowerCase();
+const employeeParam=params.get('emp')||params.get('employee')||'';
 const refInput=document.getElementById('referral'),placement=document.getElementById('placement'),refBox=document.getElementById('refBox'),placementNote=document.getElementById('placementNote');
 if(ref){
   refInput.value=ref;refInput.readOnly=true;
@@ -50,6 +71,28 @@ if(ref){
   placementNote.textContent='Direct registrations use the placement rule set by Super Admin.';
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+if(employeeParam)document.getElementById('employeeCode').value=employeeParam;
+const accountTypeSelect=document.getElementById('accountType');
+const wholesaleFields=document.getElementById('wholesaleFields');
+const wholesaleRequired=['shopName','shopOwner','shopAddress','shopState','shopDistrict','shopCity','shopPincode','employeeCode','wholesaleSide'];
+accountTypeSelect.addEventListener('change',()=>{
+ const isWholesale=accountTypeSelect.value==='wholesale';
+ wholesaleFields.style.display=isWholesale?'block':'none';
+ wholesaleRequired.forEach(id=>{document.getElementById(id).required=isWholesale;});
+});
+document.getElementById('captureShopGps').addEventListener('click',()=>{
+ const btn=document.getElementById('captureShopGps');
+ if(!navigator.geolocation){alert('GPS is not supported by this browser.');return;}
+ btn.disabled=true;btn.textContent='Getting location…';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  document.getElementById('shopLatitude').value=pos.coords.latitude.toFixed(7);
+  document.getElementById('shopLongitude').value=pos.coords.longitude.toFixed(7);
+  btn.disabled=false;btn.textContent='GPS Location Captured';
+ },err=>{
+  alert(err.code===1?'Please allow location permission.':'Could not get GPS location. Please try again.');
+  btn.disabled=false;btn.textContent='Capture Shop GPS Location';
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
 const registerForm=document.getElementById('registerForm');
 registerForm.addEventListener('submit',async e=>{
  e.preventDefault();
@@ -67,7 +110,7 @@ registerForm.addEventListener('submit',async e=>{
  if(referrer && !['left','right'].includes(side)){msg.className='message error';msg.textContent='Please open the correct LEFT or RIGHT referral link. A referral must include ?ref=USERNAME&side=left or right.';return;}
  button.disabled=true;button.textContent='Creating account…';msg.className='message';msg.textContent='';
  try{
-  const response=await fetch(FM_AUTH_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':FM_PUBLISHABLE_KEY},body:JSON.stringify({action:'register',name,username,mobile,password,account_type:accountType,referrer:referrer||null,side:referrer?side:null})});
+  const response=await fetch(FM_AUTH_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','apikey':FM_PUBLISHABLE_KEY},body:JSON.stringify({action:'register',name,username,mobile,password,account_type:accountType,referrer:accountType==='retail'?(referrer||null):null,side:accountType==='retail'&&referrer?side:null,employee_code:accountType==='wholesale'?employeeCode:null,wholesale_side:accountType==='wholesale'?wholesaleSide:null,shop:accountType==='wholesale'?shop:null})});
   const result=await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
   if(!response.ok||!result.success)throw new Error(result.error||'Registration failed.');
   msg.className='message ok';msg.textContent='Account created successfully. User ID: '+result.profile.user_code+'. Account type: '+(result.profile.account_type||accountType).toUpperCase()+'. Account status: INACTIVE. Redirecting to login…';
