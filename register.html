@@ -168,8 +168,9 @@ registerForm.addEventListener('submit',async e=>{
  if(referrer && !employeeParam && !['left','right'].includes(accountType==='wholesale'?registrationSide:side)){msg.className='message error';msg.textContent='Please open the correct LEFT or RIGHT referral link. A referral must include ?ref=USERNAME&side=left or right.';return;}
  if(accountType==='wholesale'){
   if(!shop.shop_name||!shop.owner_name||!shop.full_address||!shop.state||!shop.district||!shop.city||! /^[0-9]{6}$/.test(shop.pincode)){msg.className='message error';msg.textContent='Please complete all Shop Details and enter a valid 6-digit pincode.';return;}
-  if(!employeeCode){msg.className='message error';msg.textContent='Please enter the Employee ID provided by Rupee Mart.';return;}
-  if(!['left','right'].includes(wholesaleSide)){msg.className='message error';msg.textContent='Please choose LEFT or RIGHT Binary Placement.';return;}
+  if(employeeParam && !employeeCode){msg.className='message error';msg.textContent='Please enter the Employee ID provided by Rupee Mart.';return;}
+  if(employeeParam && !['left','right'].includes(wholesaleSide)){msg.className='message error';msg.textContent='Please choose LEFT or RIGHT Binary Placement.';return;}
+  if(!employeeParam && !referrer){msg.className='message error';msg.textContent='Wholesale registration must use an employee link or a valid referral link.';return;}
  }
  if(mobileAvailability?.mobile!==mobile || mobileAvailability.available!==true){const available=await checkMobileAvailability();if(!available){msg.className='message error';msg.textContent='Please use an available mobile number.';return;}}
  button.disabled=true;button.textContent='Creating account…';msg.className='message';msg.textContent='';
