@@ -56,8 +56,15 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=
 
 let employeeProducts=[],employeeVariants=[],employeeCart=[];
 function money(v){return '₹'+Number(v||0).toFixed(2);}
-function productVisibleWholesale(p){const v=String(p.product_visibility||'both').toLowerCase().replace(/[ -]+/g,'_');return !['retail_only','retail'].includes(v)&&p.is_active!==false;}
-function wholesaleVariant(v){return !!v&&v.is_active!==false&&!['false','0','no','off','inactive','disabled'].includes(String(v.is_active??'').trim().toLowerCase())&&!(v.wholesale_enabled!==undefined&&v.wholesale_enabled!==null&&['false','0','no','off','inactive','disabled'].includes(String(v.wholesale_enabled).trim().toLowerCase()));}
+function flagIsTrue(value){return value===true||['true','1','yes','on'].includes(String(value??'').trim().toLowerCase());}
+function flagIsFalse(value){return value===false||['false','0','no','off','inactive','disabled'].includes(String(value??'').trim().toLowerCase());}
+function productVisibleWholesale(p){
+ const visibility=String(p.product_visibility||'').toLowerCase().replace(/[ -]+/g,'_');
+ return flagIsTrue(p.is_active)&&['both','wholesale_only'].includes(visibility);
+}
+function wholesaleVariant(v){
+ return !!v&&flagIsTrue(v.is_active)&&flagIsTrue(v.wholesale_enabled)&&Number(v.wholesale_price)>0;
+}
 async function loadEmployeeCatalog(){
  const shopId=$('orderShopSelect').value,msg=$('employeeCatalogMsg'),grid=$('employeeProductGrid');
  employeeCart=[];renderEmployeeCart();
@@ -72,26 +79,40 @@ async function loadEmployeeCatalog(){
   employeeProducts=(products||[]).filter(productVisibleWholesale);employeeVariants=variants||[];renderEmployeeCatalog();msg.textContent=employeeProducts.length+' wholesale product(s) available.';
  }catch(e){msg.textContent='Products could not load: '+e.message;}
 }
+function getEmployeeWholesaleOptions(p){
+ const allVariants=employeeVariants.filter(v=>String(v.product_id)===String(p.id));
+ if(allVariants.length){
+  return allVariants.filter(wholesaleVariant).map(v=>({variant:v,price:Number(v.wholesale_price)}));
+ }
+ const productPrice=Number(p.wholesale_price);
+ return productPrice>0?[{variant:null,price:productPrice}]:[];
+}
 function renderEmployeeCatalog(){
  const grid=$('employeeProductGrid');
  if(!employeeProducts.length){grid.innerHTML='<div class="small">No wholesale products are currently available.</div>';return;}
  grid.innerHTML=employeeProducts.map(p=>{
-  const vs=employeeVariants.filter(v=>String(v.product_id)===String(p.id)&&wholesaleVariant(v));
-  const hasAny=employeeVariants.some(v=>String(v.product_id)===String(p.id)&&v.is_active!==false);
-  if(hasAny&&!vs.length)return '';
-  const price=vs.length?Number(vs[0].wholesale_price||vs[0].retail_price||vs[0].offer_price||0):Number(p.wholesale_price||p.retail_price||p.offer_price||0);
-  const options=vs.length?'<select id="empVar_'+esc(p.id)+'">'+vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.variant_name||v.unit||'Variant')+' — '+money(v.wholesale_price||v.retail_price||v.offer_price)+'</option>').join('')+'</select>':'';
-  const stock=vs.length?vs.reduce((n,v)=>n+Number(v.stock_quantity||0),0):Number(p.stock_quantity||0);
-  return '<div class="product-card"><img src="'+esc(p.image_url||'')+'" onerror="this.style.display=\'none\'" alt=""><h3>'+esc(p.product_name)+'</h3><div class="price">'+money(price)+'</div><div class="small">Stock: '+(p.show_stock_quantity===false?'Available':stock)+'</div>'+options+'<input id="empQty_'+esc(p.id)+'" type="number" min="1" max="'+Math.max(1,Number(p.max_wholesale_order_qty||100))+'" value="1" placeholder="Quantity"><button class="btn" type="button" onclick="addEmployeeCart(\''+esc(p.id)+'\')">Add to Cart</button></div>';
- }).join('')||'<div class="small">No wholesale-enabled products found.</div>';
+  const choices=getEmployeeWholesaleOptions(p);
+  if(!choices.length)return '';
+  const options=choices[0].variant?'<select id="empVar_'+esc(p.id)+'">'+choices.map(x=>'<option value="'+esc(x.variant.id)+'">'+esc(x.variant.variant_name||x.variant.unit||'Variant')+' — '+money(x.price)+'</option>').join('')+'</select>':'';
+  const price=choices[0].price;
+  const stock=choices[0].variant?choices.reduce((n,x)=>n+Number(x.variant.stock_quantity||0),0):Number(p.stock_quantity||0);
+  return '<div class="product-card"><img src="'+esc(p.image_url||'')+'" onerror="this.style.display=\'none\'" alt=""><h3>'+esc(p.product_name)+'</h3><div class="price">'+money(price)+'</div><div class="small">Wholesale price only · Stock: '+(p.show_stock_quantity===false?'Available':stock)+'</div>'+options+'<input id="empQty_'+esc(p.id)+'" type="number" min="1" max="'+Math.max(1,Number(p.max_wholesale_order_qty||100))+'" value="1" placeholder="Quantity"><button class="btn" type="button" onclick="addEmployeeCart(\''+esc(p.id)+'\')">Add to Cart</button></div>';
+ }).join('')||'<div class="small">No active wholesale-enabled products or variants with a valid wholesale price were found.</div>';
 }
 function addEmployeeCart(productId){
  const p=employeeProducts.find(x=>String(x.id)===String(productId));if(!p)return;
- const vs=employeeVariants.filter(v=>String(v.product_id)===String(productId)&&wholesaleVariant(v));
- const variantId=vs.length?$('empVar_'+productId).value:null,variant=vs.find(v=>String(v.id)===String(variantId));
- const qty=Math.max(1,Math.floor(Number($('empQty_'+productId).value||1)));
- const unitPrice=Number(variant?.wholesale_price||variant?.retail_price||variant?.offer_price||p.wholesale_price||p.retail_price||p.offer_price||0);
- if(!unitPrice){showMsg($('employeeOrderMsg'),'Wholesale price is not configured for '+p.product_name);return;}
+ const choices=getEmployeeWholesaleOptions(p);
+ if(!choices.length){showMsg($('employeeOrderMsg'),'No active wholesale-enabled option or valid wholesale price for '+p.product_name);return;}
+ const hasVariants=!!choices[0].variant;
+ const variantId=hasVariants?$('empVar_'+productId).value:null;
+ const choice=choices.find(x=>String(x.variant?.id||'')===String(variantId||''))||choices[0];
+ const variant=choice.variant;
+ const qtyInput=$('empQty_'+productId);
+ const qty=Math.floor(Number(qtyInput.value||0));
+ const maxQty=Math.max(1,Number(p.max_wholesale_order_qty||100));
+ if(!Number.isInteger(qty)||qty<1||qty>maxQty){showMsg($('employeeOrderMsg'),'Enter a quantity between 1 and '+maxQty+'.');return;}
+ const unitPrice=Number(choice.price);
+ if(!(unitPrice>0)){showMsg($('employeeOrderMsg'),'Valid wholesale price is not configured for '+p.product_name);return;}
  const existing=employeeCart.find(x=>String(x.product_id)===String(productId)&&String(x.variant_id||'')===String(variantId||''));
  if(existing)existing.quantity+=qty;else employeeCart.push({product_id:p.id,variant_id:variantId,quantity:qty,product_name:p.product_name,variant_name:variant?.variant_name||'',unit_price:unitPrice});
  renderEmployeeCart();
