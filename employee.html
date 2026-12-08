@@ -18,7 +18,7 @@
  <div class="card"><h2 class="section-title">Today's Attendance</h2><p class="muted">GPS is captured only when you press Check In or Check Out. Allow location permission while using this page.</p><div class="actions"><button class="btn" id="checkInBtn">GPS Check In</button><button class="btn secondary" id="checkOutBtn">GPS Check Out</button></div><p class="small" id="attendanceInfo" style="margin:12px 0 0">No attendance recorded today.</p><div id="dashMsg" class="msg" role="status"></div></div>
  <div class="card"><div class="top"><div><h2 class="section-title">Wholesale Shop Registration</h2><p class="muted">Register a new wholesale shop using your Employee ID.</p></div><a id="registerShopLink" class="btn" href="register.html">Register Shop</a></div><p class="small">The new shop account is created through the existing Rupee Mart registration flow and will be linked to your Employee ID.</p></div>
  <div class="card"><div class="top"><h2 class="section-title">My Registered Shops</h2><button class="btn secondary" id="refreshBtn">Refresh</button></div><div id="shopsList" class="muted">Loading shops…</div></div>
- <div class="card"><h2 class="section-title">Wholesale Order Booking</h2><p class="muted">Select one of your assigned shops. Products and wholesale prices are loaded from the Admin product catalogue.</p><div class="field"><label for="orderShopSelect">Select Shop</label><select id="orderShopSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff"><option value="">Choose your shop</option></select></div><div id="employeeCatalogMsg" class="small">Select a shop to load wholesale products.</div><div id="employeeProductGrid" class="product-grid"></div><div id="employeeCartArea" class="cart-area hidden"><h3 style="margin:0 0 10px">Order Cart</h3><div id="employeeCartRows"></div><div class="cart-total" id="employeeCartTotal">Total: ₹0.00</div><button class="btn wide" id="employeePlaceOrderBtn" type="button">Submit Wholesale Order</button><p class="small">This only records the Shop's order request. No delivery slot or express delivery is selected here. Admin will confirm the order and arrange delivery based on the Shop location.</p></div><div id="employeeOrderMsg" class="msg" role="status"></div></div>
+ <div class="card"><h2 class="section-title">Wholesale Order Booking</h2><p class="muted">Select one of your assigned shops. Products and wholesale prices are loaded from the Admin product catalogue.</p><div class="field"><label for="orderShopSelect">Select Shop</label><select id="orderShopSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff"><option value="">Choose your shop</option></select></div><div id="employeeCatalogMsg" class="small">Select a shop to load wholesale products.</div><div class="field" id="employeeSearchWrap" style="margin:10px 0;display:none"><label for="employeeProductSearch">Search Wholesale Products</label><input id="employeeProductSearch" type="search" placeholder="Search product or variant size…" autocomplete="off" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff"></div><div id="employeeProductGrid" class="product-grid"></div><div id="employeeCartArea" class="cart-area hidden"><h3 style="margin:0 0 10px">Order Cart</h3><div id="employeeCartRows"></div><div class="cart-total" id="employeeCartTotal">Total: ₹0.00</div><button class="btn wide" id="employeePlaceOrderBtn" type="button">Submit Wholesale Order</button><p class="small">This only records the Shop's order request. No delivery slot or express delivery is selected here. Admin will confirm the order and arrange delivery based on the Shop location.</p></div><div id="employeeOrderMsg" class="msg" role="status"></div></div>
  <div class="card"><div class="top"><h2 class="section-title">My Shop Orders</h2><button class="btn secondary" id="refreshOrdersBtn" type="button">Refresh Orders</button></div><div id="employeeOrdersList" class="muted">Loading orders…</div></div>
  <p class="small" style="text-align:center">Rupee Mart Employee Portal · GPS is not continuously tracked in the background.</p>
 </section></div>
@@ -74,15 +74,15 @@ function wholesaleVariant(v){
 async function loadEmployeeCatalog(){
  const shopId=$('orderShopSelect').value,msg=$('employeeCatalogMsg'),grid=$('employeeProductGrid');
  employeeCart=[];renderEmployeeCart();
- if(!shopId){grid.innerHTML='';msg.textContent='Select a shop to load wholesale products.';return;}
- msg.textContent='Loading Admin wholesale catalogue…';grid.innerHTML='';
+ if(!shopId){grid.innerHTML='';msg.textContent='Select a shop to load wholesale products.';$('employeeSearchWrap').style.display='none';$('employeeProductSearch').value='';return;}
+ msg.textContent='Loading Admin wholesale catalogue…';grid.innerHTML='';$('employeeSearchWrap').style.display='none';$('employeeProductSearch').value='';
  try{
   const {data:products,error}=await sb.from('fm_products').select('id,product_name,description,unit,image_url,retail_price,wholesale_price,offer_price,product_visibility,stock_quantity,is_active,show_stock_quantity,is_manual_sold_out,max_wholesale_order_qty').eq('is_active',true).order('product_name').limit(500);
   if(error)throw error;
   const ids=(products||[]).map(p=>p.id);
   const {data:variants,error:variantErr}=ids.length?await sb.from('fm_product_variants').select('*').in('product_id',ids).order('sort_order'):({data:[],error:null});
   if(variantErr)throw variantErr;
-  employeeVariants=variants||[];employeeProducts=(products||[]).filter(p=>productVisibleWholesale(p,employeeVariants));renderEmployeeCatalog();msg.textContent=employeeProducts.length+' wholesale product(s) available.';
+  employeeVariants=variants||[];employeeProducts=(products||[]).filter(p=>productVisibleWholesale(p,employeeVariants));$('employeeSearchWrap').style.display=employeeProducts.length?'block':'none';renderEmployeeCatalog();
  }catch(e){msg.textContent='Products could not load: '+e.message;}
 }
 function getEmployeeWholesaleOptions(p){
@@ -95,15 +95,25 @@ function getEmployeeWholesaleOptions(p){
 }
 function renderEmployeeCatalog(){
  const grid=$('employeeProductGrid');
- if(!employeeProducts.length){grid.innerHTML='<div class="small">No wholesale products are currently available.</div>';return;}
- grid.innerHTML=employeeProducts.map(p=>{
+ const search=String($('employeeProductSearch')?.value||'').trim().toLowerCase();
+ const eligible=employeeProducts.filter(p=>getEmployeeWholesaleOptions(p).length>0);
+ const visible=eligible.filter(p=>{
+  if(!search)return true;
+  const variants=employeeVariants.filter(v=>String(v.product_id)===String(p.id)&&wholesaleVariant(v));
+  const searchable=[p.product_name,p.description,p.unit,...variants.map(v=>v.variant_name||v.unit||'')].filter(Boolean).join(' ').toLowerCase();
+  return searchable.includes(search);
+ });
+ $('employeeCatalogMsg').textContent=search
+  ? ('Showing '+visible.length+' of '+eligible.length+' wholesale product(s).')
+  : (eligible.length+' wholesale product(s) available.');
+ if(!visible.length){grid.innerHTML='<div class="small">'+(search?'No matching wholesale products found.':'No wholesale products are currently available.')+'</div>';return;}
+ grid.innerHTML=visible.map(p=>{
   const choices=getEmployeeWholesaleOptions(p);
-  if(!choices.length)return '';
   const options=choices[0].variant?'<select id="empVar_'+esc(p.id)+'">'+choices.map(x=>'<option value="'+esc(x.variant.id)+'">'+esc(x.variant.variant_name||x.variant.unit||'Variant')+' — '+money(x.price)+'</option>').join('')+'</select>':'';
   const price=choices[0].price;
   const stock=choices[0].variant?choices.reduce((n,x)=>n+Number(x.variant.stock_quantity||0),0):Number(p.stock_quantity||0);
   return '<div class="product-card"><img src="'+esc(p.image_url||'')+'" onerror="this.style.display=\'none\'" alt=""><h3>'+esc(p.product_name)+'</h3><div class="price">'+money(price)+'</div><div class="small">Wholesale price only · Stock: '+(p.show_stock_quantity===false?'Available':stock)+'</div>'+options+'<input id="empQty_'+esc(p.id)+'" type="number" min="1" max="'+Math.max(1,Number(p.max_wholesale_order_qty||100))+'" value="1" placeholder="Quantity"><button class="btn" type="button" onclick="addEmployeeCart(\''+esc(p.id)+'\')">Add to Cart</button></div>';
- }).join('')||'<div class="small">No active wholesale-enabled products or variants with a valid wholesale price were found.</div>';
+ }).join('');
 }
 function addEmployeeCart(productId){
  const p=employeeProducts.find(x=>String(x.id)===String(productId));if(!p)return;
@@ -158,6 +168,6 @@ async function placeEmployeeOrder(){
 }
 function getGps(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('GPS is not supported on this device/browser.'));navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude}),e=>reject(new Error(e.code===1?'Please allow location permission.':'Unable to get GPS. Try again in an open area.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0});});}
 async function attendanceAction(action,button){button.disabled=true;const old=button.textContent;button.textContent='Getting GPS…';try{const gps=await getGps();const r=await api(action,gps);showMsg($('dashMsg'),r.message,'ok');await loadDashboard();}catch(e){showMsg($('dashMsg'),e.message);}finally{button.disabled=false;button.textContent=old;}}
-$('checkInBtn').addEventListener('click',()=>attendanceAction('employee_portal_checkin',$('checkInBtn')));$('checkOutBtn').addEventListener('click',()=>attendanceAction('employee_portal_checkout',$('checkOutBtn')));$('refreshBtn').addEventListener('click',loadDashboard);$('refreshOrdersBtn').addEventListener('click',loadDashboard);$('orderShopSelect').addEventListener('change',loadEmployeeCatalog);$('employeePlaceOrderBtn').addEventListener('click',placeEmployeeOrder);$('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();$('dashboardView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';});
+$('checkInBtn').addEventListener('click',()=>attendanceAction('employee_portal_checkin',$('checkInBtn')));$('checkOutBtn').addEventListener('click',()=>attendanceAction('employee_portal_checkout',$('checkOutBtn')));$('refreshBtn').addEventListener('click',loadDashboard);$('refreshOrdersBtn').addEventListener('click',loadDashboard);$('orderShopSelect').addEventListener('change',loadEmployeeCatalog);$('employeeProductSearch').addEventListener('input',renderEmployeeCatalog);$('employeePlaceOrderBtn').addEventListener('click',placeEmployeeOrder);$('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();$('dashboardView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';});
 (async()=>{const {data:{session}}=await sb.auth.getSession();if(session)await loadDashboard();})();
 </script></body></html>
