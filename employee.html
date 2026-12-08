@@ -58,9 +58,15 @@ let employeeProducts=[],employeeVariants=[],employeeCart=[];
 function money(v){return '₹'+Number(v||0).toFixed(2);}
 function flagIsTrue(value){return value===true||['true','1','yes','on'].includes(String(value??'').trim().toLowerCase());}
 function flagIsFalse(value){return value===false||['false','0','no','off','inactive','disabled'].includes(String(value??'').trim().toLowerCase());}
-function productVisibleWholesale(p){
+function productVisibleWholesale(p, variants=[]){
+ if(!flagIsTrue(p.is_active))return false;
+ const productVariants=variants.filter(v=>String(v.product_id)===String(p.id));
+ // If variants exist, each variant's "Show in Wholesale" setting controls visibility.
+ // Do not expose the base product size or require product-level visibility for enabled variants.
+ if(productVariants.length)return productVariants.some(wholesaleVariant);
+ // Products without variants continue to follow product-level wholesale visibility and price.
  const visibility=String(p.product_visibility||'').toLowerCase().replace(/[ -]+/g,'_');
- return flagIsTrue(p.is_active)&&['both','wholesale_only'].includes(visibility);
+ return ['both','wholesale_only'].includes(visibility)&&Number(p.wholesale_price)>0;
 }
 function wholesaleVariant(v){
  return !!v&&flagIsTrue(v.is_active)&&flagIsTrue(v.wholesale_enabled)&&Number(v.wholesale_price)>0;
@@ -76,7 +82,7 @@ async function loadEmployeeCatalog(){
   const ids=(products||[]).map(p=>p.id);
   const {data:variants,error:variantErr}=ids.length?await sb.from('fm_product_variants').select('*').in('product_id',ids).order('sort_order'):({data:[],error:null});
   if(variantErr)throw variantErr;
-  employeeProducts=(products||[]).filter(productVisibleWholesale);employeeVariants=variants||[];renderEmployeeCatalog();msg.textContent=employeeProducts.length+' wholesale product(s) available.';
+  employeeVariants=variants||[];employeeProducts=(products||[]).filter(p=>productVisibleWholesale(p,employeeVariants));renderEmployeeCatalog();msg.textContent=employeeProducts.length+' wholesale product(s) available.';
  }catch(e){msg.textContent='Products could not load: '+e.message;}
 }
 function getEmployeeWholesaleOptions(p){
