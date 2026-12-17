@@ -1429,29 +1429,14 @@ async function fmLookupPostalCode(){
        name=document.getElementById('fmAreaName'),
        sel=document.getElementById('fmAreaPostOffice'),
        msg=document.getElementById('fmAreaMsg');
- if(!/^\d{6}$/.test(pin)){
-   msg.textContent='Enter a valid 6-digit PIN code.';
-   return;
- }
- name.value='';
- sel.innerHTML='<option value="">Checking postal records…</option>';
- msg.textContent='Looking up PIN code. Please wait…';
- fmPostalOfficeRows=[];
+ if(!/^\d{6}$/.test(pin)){msg.textContent='Enter a valid 6-digit PIN code.';return;}
+ name.value='';sel.innerHTML='<option value="">Looking up PIN via server…</option>';
+ msg.textContent='Fetching postal records securely through clever-service…';fmPostalOfficeRows=[];
  try{
-   const controller=new AbortController();
-   const timer=setTimeout(()=>controller.abort(),12000);
-   let res;
-   try{
-     res=await fetch('https://api.postalpincode.in/pincode/'+encodeURIComponent(pin),{
-       method:'GET',headers:{'Accept':'application/json'},cache:'no-store',signal:controller.signal
-     });
-   }finally{clearTimeout(timer);}
-   if(!res.ok)throw new Error('Postal service HTTP '+res.status);
-   const data=await res.json();
-   const post=Array.isArray(data)?data[0]:null;
-   if(post?.Status!=='Success'||!Array.isArray(post.PostOffice)||!post.PostOffice.length)
-     throw new Error(post?.Message||'No post office records found for this PIN.');
-   fmPostalOfficeRows=post.PostOffice;
+   const result=await fmEmployeeCall('lookup_postal_pincode',{pincode:pin});
+   if(!result?.success||!Array.isArray(result.post_offices)||!result.post_offices.length)
+     throw new Error(result?.error||'No Post Office records found.');
+   fmPostalOfficeRows=result.post_offices;
    const preferred=fmPostalOfficeRows.find(x=>/Sub Office|Head Office/i.test(x.BranchType||''))||fmPostalOfficeRows[0];
    sel.innerHTML=fmPostalOfficeRows.map((x,i)=>
      `<option value="${i}">${x.Name} (${x.BranchType||'Post Office'})${x.DeliveryStatus==='Non-Delivery'?' — Non-delivery':''}</option>`
@@ -1460,14 +1445,12 @@ async function fmLookupPostalCode(){
    const apply=()=>{
      const po=fmPostalOfficeRows[Number(sel.value)]||preferred;
      name.value=[po.Name,po.Taluk,po.District,po.State].filter(Boolean).join(', ');
-     msg.textContent=`Postal record: ${po.Name}, ${po.District||''}, ${po.State||''}. Set the exact delivery center on the map or with Current Location.`;
+     msg.textContent=`Postal record loaded: ${po.Name}, ${po.District||''}, ${po.State||''}. Confirm exact delivery-center coordinates before saving.`;
    };
    apply();sel.onchange=apply;fmInitAreaMap();
  }catch(e){
-   sel.innerHTML='<option value="">Lookup failed — enter area manually</option>';
-   name.value='';
-   msg.textContent=(e.name==='AbortError'?'Postal lookup timed out.':'Postal lookup could not connect ('+(e.message||'network/CORS error')+').')
-     +' PIN is retained. You can type Area Name and set map coordinates manually; saving the service area is still available.';
+   sel.innerHTML='<option value="">Postal lookup failed — retry or enter manually</option>';
+   msg.textContent='PIN lookup error: '+(e.message||'Unknown error')+'. Check that clever-service is deployed with the updated index.ts and retry.';
  }
 }
 document.getElementById('fmAreaPin')?.addEventListener('change',fmLookupPostalCode);
