@@ -1424,36 +1424,66 @@ function fmUpdateAreaCircle(){
  if(readout)readout.textContent='Circle: '+km+' KM';
  if(fmAreaCircle){fmAreaCircle.setRadius(km*1000);fmAreaCircle.setStyle({color:'#087b43',weight:3,fillColor:'#18a65b',fillOpacity:.20});}
  }
-async function fmLookupPostalCode(){
+let fmPostalLookupTimer=null;
+let fmPostalLookupBusyPin="";
+let fmPostalLookupDonePin="";
+async function fmLookupPostalCode(force=false){
  const pin=document.getElementById('fmAreaPin').value.trim(),
        name=document.getElementById('fmAreaName'),
        sel=document.getElementById('fmAreaPostOffice'),
        msg=document.getElementById('fmAreaMsg');
  if(!/^\d{6}$/.test(pin)){msg.textContent='Enter a valid 6-digit PIN code.';return;}
- name.value='';sel.innerHTML='<option value="">Looking up PIN via server…</option>';
- msg.textContent='Fetching postal records securely through clever-service…';fmPostalOfficeRows=[];
+ if(!force && (fmPostalLookupDonePin===pin || fmPostalLookupBusyPin===pin))return;
+ fmPostalLookupBusyPin=pin;
+ name.value='';
+ sel.innerHTML='<option value="">Looking up post offices…</option>';
+ msg.textContent='Fetching postal records…';
+ fmPostalOfficeRows=[];
  try{
    const result=await fmEmployeeCall('lookup_postal_pincode',{pincode:pin});
    if(!result?.success||!Array.isArray(result.post_offices)||!result.post_offices.length)
-     throw new Error(result?.error||'No Post Office records found.');
+     throw new Error(result?.error||'No Post Office records found for this PIN.');
    fmPostalOfficeRows=result.post_offices;
-   const preferred=fmPostalOfficeRows.find(x=>/Sub Office|Head Office/i.test(x.BranchType||''))||fmPostalOfficeRows[0];
+   const preferred=fmPostalOfficeRows.find(x=>/Head Office|Sub Office/i.test(x.BranchType||''))||fmPostalOfficeRows[0];
    sel.innerHTML=fmPostalOfficeRows.map((x,i)=>
-     `<option value="${i}">${x.Name} (${x.BranchType||'Post Office'})${x.DeliveryStatus==='Non-Delivery'?' — Non-delivery':''}</option>`
+     `<option value="${i}">${x.Name} (${x.BranchType||'Post Office'})${x.DeliveryStatus==='Non Delivery'||x.DeliveryStatus==='Non-Delivery'?' — Non-delivery':''}</option>`
    ).join('');
    sel.value=String(fmPostalOfficeRows.indexOf(preferred));
    const apply=()=>{
      const po=fmPostalOfficeRows[Number(sel.value)]||preferred;
-     name.value=[po.Name,po.Taluk,po.District,po.State].filter(Boolean).join(', ');
-     msg.textContent=`Postal record loaded: ${po.Name}, ${po.District||''}, ${po.State||''}. Confirm exact delivery-center coordinates before saving.`;
+     name.value=[po.Name,po.District,po.State].filter(Boolean).join(', ');
+     msg.textContent=`${fmPostalOfficeRows.length} post office record(s) found. Selected: ${po.Name}, ${po.District||''}, ${po.State||''}. Confirm the exact delivery-center location before saving.`;
    };
-   apply();sel.onchange=apply;fmInitAreaMap();
+   apply();
+   sel.onchange=apply;
+   fmPostalLookupDonePin=pin;
+   fmInitAreaMap();
  }catch(e){
-   sel.innerHTML='<option value="">Postal lookup failed — retry or enter manually</option>';
-   msg.textContent='PIN lookup error: '+(e.message||'Unknown error')+'. Check that clever-service is deployed with the updated index.ts and retry.';
+   fmPostalLookupDonePin='';
+   sel.innerHTML='<option value="">Lookup unavailable — tap PIN and retry</option>';
+   msg.textContent='Pincode lookup failed: '+(e.message||'Unknown error')+'. Check clever-service deployment and Edge Function logs.';
+ }finally{
+   if(fmPostalLookupBusyPin===pin)fmPostalLookupBusyPin='';
  }
 }
-document.getElementById('fmAreaPin')?.addEventListener('change',fmLookupPostalCode);
+function fmSchedulePostalLookup(force=false){
+ clearTimeout(fmPostalLookupTimer);
+ const pin=document.getElementById('fmAreaPin')?.value.trim()||'';
+ if(!/^\d{6}$/.test(pin)){
+   if(pin.length<6){
+     fmPostalLookupDonePin='';
+     const sel=document.getElementById('fmAreaPostOffice');
+     if(sel)sel.innerHTML='<option value="">Enter a 6-digit PIN code</option>';
+   }
+   return;
+ }
+ fmPostalLookupTimer=setTimeout(()=>fmLookupPostalCode(force),350);
+}
+document.getElementById('fmAreaPin')?.addEventListener('input',()=>fmSchedulePostalLookup(false));
+document.getElementById('fmAreaPin')?.addEventListener('change',()=>{
+ const pin=document.getElementById('fmAreaPin')?.value.trim()||'';
+ if(pin!==fmPostalLookupDonePin && pin!==fmPostalLookupBusyPin)fmSchedulePostalLookup(true);
+});
 document.getElementById('fmAreaRadius')?.addEventListener('input',fmUpdateAreaCircle);fmUpdateAreaCircle();
 function fmUseAreaCurrentLocation(){const msg=document.getElementById('fmAreaMsg');if(!window.isSecureContext){msg.textContent='Location needs HTTPS. Open the GitHub Pages https:// address, not a preview or http page.';return;}if(!navigator.geolocation){msg.textContent='This browser does not support location. Tap the map or enter coordinates manually.';return;}msg.textContent='Requesting location permission…';navigator.geolocation.getCurrentPosition(p=>{fmAreaSetCoords(p.coords.latitude,p.coords.longitude,16);msg.textContent=`Current location set (accuracy about ${Math.round(p.coords.accuracy)} metres). Confirm marker and Save Pincode Area.`;},e=>{const reason={1:'Location permission denied. In Chrome site settings allow Location, then reload.',2:'Location unavailable. Turn on phone Location/GPS and try again.',3:'Location request timed out. Try again or tap the map.'};msg.textContent=reason[e.code]||('Location error: '+e.message);},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}
 document.getElementById('fmAreaLat')?.addEventListener('change',()=>{const a=Number(fmAreaLat.value),b=Number(fmAreaLng.value);if(Number.isFinite(a)&&Number.isFinite(b))fmAreaSetCoords(a,b);});
