@@ -1425,16 +1425,50 @@ function fmUpdateAreaCircle(){
  if(fmAreaCircle){fmAreaCircle.setRadius(km*1000);fmAreaCircle.setStyle({color:'#087b43',weight:3,fillColor:'#18a65b',fillOpacity:.20});}
  }
 async function fmLookupPostalCode(){
- const pin=document.getElementById('fmAreaPin').value.trim(),name=document.getElementById('fmAreaName'),sel=document.getElementById('fmAreaPostOffice'),msg=document.getElementById('fmAreaMsg');if(!/^\d{6}$/.test(pin))return;
- name.value='';sel.innerHTML='<option value="">Loading post offices…</option>';msg.textContent='Looking up India Post records…';
- try{const res=await fetch('https://api.postalpincode.in/pincode/'+encodeURIComponent(pin));const data=await res.json(),post=data?.[0];if(post?.Status!=='Success'||!post.PostOffice?.length)throw new Error('No postal records returned');fmPostalOfficeRows=post.PostOffice;
- // Prefer the Sub Office / main post office rather than the first branch village.
- const preferred=fmPostalOfficeRows.find(x=>/Palamaner/i.test(x.Name||''))||fmPostalOfficeRows.find(x=>/Sub Office|Head Office/i.test(x.BranchType||''))||fmPostalOfficeRows[0];
- sel.innerHTML=fmPostalOfficeRows.map((x,i)=>`<option value="${i}">${x.Name} (${x.BranchType||'Post Office'})${x.DeliveryStatus==='Non-Delivery'?' — Non-delivery':''}</option>`).join('');sel.value=String(fmPostalOfficeRows.indexOf(preferred));
- const apply=()=>{const po=fmPostalOfficeRows[Number(sel.value)]||preferred;name.value=[po.Name,po.District,po.State].filter(Boolean).join(', ');msg.textContent=`Postal record: ${po.Name}, ${po.Taluk||''}, ${po.District||''}. Select your actual store location on the map.`;};apply();sel.onchange=apply;
- if(pin==='517408'){const la=Number(fmAreaLat.value),lo=Number(fmAreaLng.value);const far=!la||!lo||Math.hypot((la-13.2007)*111,(lo-78.7468)*105)>25;if(far){fmAreaSetCoords(13.2007,78.7468,12);msg.textContent+=' Map centered near Palamaner PIN area (approximate); tap the map or use Current Location to set your exact store center.';}}
- fmInitAreaMap();
- }catch(e){sel.innerHTML='<option value="">Postal lookup unavailable</option>';name.value='';msg.textContent='Could not verify this PIN from postal service. Check internet or enter a known area manually.';}
+ const pin=document.getElementById('fmAreaPin').value.trim(),
+       name=document.getElementById('fmAreaName'),
+       sel=document.getElementById('fmAreaPostOffice'),
+       msg=document.getElementById('fmAreaMsg');
+ if(!/^\d{6}$/.test(pin)){
+   msg.textContent='Enter a valid 6-digit PIN code.';
+   return;
+ }
+ name.value='';
+ sel.innerHTML='<option value="">Checking postal records…</option>';
+ msg.textContent='Looking up PIN code. Please wait…';
+ fmPostalOfficeRows=[];
+ try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),12000);
+   let res;
+   try{
+     res=await fetch('https://api.postalpincode.in/pincode/'+encodeURIComponent(pin),{
+       method:'GET',headers:{'Accept':'application/json'},cache:'no-store',signal:controller.signal
+     });
+   }finally{clearTimeout(timer);}
+   if(!res.ok)throw new Error('Postal service HTTP '+res.status);
+   const data=await res.json();
+   const post=Array.isArray(data)?data[0]:null;
+   if(post?.Status!=='Success'||!Array.isArray(post.PostOffice)||!post.PostOffice.length)
+     throw new Error(post?.Message||'No post office records found for this PIN.');
+   fmPostalOfficeRows=post.PostOffice;
+   const preferred=fmPostalOfficeRows.find(x=>/Sub Office|Head Office/i.test(x.BranchType||''))||fmPostalOfficeRows[0];
+   sel.innerHTML=fmPostalOfficeRows.map((x,i)=>
+     `<option value="${i}">${x.Name} (${x.BranchType||'Post Office'})${x.DeliveryStatus==='Non-Delivery'?' — Non-delivery':''}</option>`
+   ).join('');
+   sel.value=String(fmPostalOfficeRows.indexOf(preferred));
+   const apply=()=>{
+     const po=fmPostalOfficeRows[Number(sel.value)]||preferred;
+     name.value=[po.Name,po.Taluk,po.District,po.State].filter(Boolean).join(', ');
+     msg.textContent=`Postal record: ${po.Name}, ${po.District||''}, ${po.State||''}. Set the exact delivery center on the map or with Current Location.`;
+   };
+   apply();sel.onchange=apply;fmInitAreaMap();
+ }catch(e){
+   sel.innerHTML='<option value="">Lookup failed — enter area manually</option>';
+   name.value='';
+   msg.textContent=(e.name==='AbortError'?'Postal lookup timed out.':'Postal lookup could not connect ('+(e.message||'network/CORS error')+').')
+     +' PIN is retained. You can type Area Name and set map coordinates manually; saving the service area is still available.';
+ }
 }
 document.getElementById('fmAreaPin')?.addEventListener('change',fmLookupPostalCode);
 document.getElementById('fmAreaRadius')?.addEventListener('input',fmUpdateAreaCircle);fmUpdateAreaCircle();
