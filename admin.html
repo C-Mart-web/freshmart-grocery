@@ -2807,6 +2807,7 @@ setTimeout(()=>{if(typeof fmLoginHeroLoad==='function')fmLoginHeroLoad();},1300)
 
 <script>
 let fmOneRupeeProductsCache=[];
+let fmOneRupeeItemPrices={};
 async function fmAdminLoadOneRupeeOffer(){
  const msg=document.getElementById('fmOneRupeeAdminMsg');
  const box=document.getElementById('fmOneRupeeProductPicker');
@@ -2829,9 +2830,9 @@ async function fmAdminLoadOneRupeeOffer(){
    if(box)box.innerHTML=products.length?'<div class="fm-one-rupee-search-hint" style="padding:8px 0;color:#718078">Type a product name above to see matching products.</div>'+products.map(x=>{
      const vs=variantRows.filter(v=>String(v.product_id)===String(x.id));
      if(vs.length){
-       return `<div class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;padding:7px 0;border-bottom:1px solid #edf1ed"><b>${fmAdmEsc(x.product_name)}</b><div style="padding-left:10px">${vs.map(v=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="${v.id}" ${selected.has(String(x.id)+':'+String(v.id))?'checked':''} style="width:auto"> ${fmAdmEsc(v.variant_name||v.unit||'Variant')}</label>`).join('')}</div></div>`;
+       return `<div class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;padding:7px 0;border-bottom:1px solid #edf1ed"><b>${fmAdmEsc(x.product_name)}</b><div style="padding-left:10px">${vs.map(v=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="${v.id}" ${selected.has(String(x.id)+':'+String(v.id))?'checked':''} style="width:auto"> ${fmAdmEsc(v.variant_name||v.unit||'Variant')} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:${v.id}" value="${fmOneRupeeItemPrices[String(x.id)+':'+String(v.id)]??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`).join('')}</div></div>`;
      }
-     return `<label class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="" ${selected.has(String(x.id)+':')?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)}</label>`;
+     return `<label class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="" ${selected.has(String(x.id)+':')?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:" value="${fmOneRupeeItemPrices[String(x.id)+':']??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`;
    }).join(''):'No active products found.';
    if(exbox)exbox.innerHTML=products.length?'<div class="fm-one-rupee-exclude-search-hint" style="padding:8px 0;color:#718078">Type a product name above to see matching products.</div>'+products.map(x=>`<label class="fm-one-rupee-exclude-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-exclude" data-product="${x.id}" ${excluded.has(String(x.id))?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)}</label>`).join(''):'No active products found.';
    fmOneRupeeFilterProducts();
@@ -2861,7 +2862,7 @@ async function fmAdminLoadOneRupeeOffer(){
    try{
      const [s,p,ex]=await Promise.all([
        fmSupabase.from('fm_one_rupee_offer_settings').select('*').eq('id',true).maybeSingle(),
-       fmSupabase.from('fm_one_rupee_offer_products').select('product_id,variant_id,is_active'),
+       fmSupabase.from('fm_one_rupee_offer_products').select('product_id,variant_id,is_active,offer_price'),
        fmSupabase.from('fm_one_rupee_offer_excluded_products').select('product_id,is_active')
      ]);
      if(s.error)throw new Error('Offer settings: '+s.error.message);
@@ -2878,7 +2879,7 @@ async function fmAdminLoadOneRupeeOffer(){
      set('fmOneRupeeStart',setting.starts_at?new Date(setting.starts_at).toISOString().slice(0,16):'');
      set('fmOneRupeeEnd',setting.ends_at?new Date(setting.ends_at).toISOString().slice(0,16):'');
      const enabled=document.getElementById('fmOneRupeeEnabled');if(enabled)enabled.checked=!!setting.is_active;
-     (p.data||[]).filter(x=>x.is_active).forEach(x=>selected.add(String(x.product_id)+':'+String(x.variant_id||'')));
+     (p.data||[]).filter(x=>x.is_active).forEach(x=>{const k=String(x.product_id)+':'+String(x.variant_id||'');selected.add(k);fmOneRupeeItemPrices[k]=x.offer_price??'';});
      (ex.data||[]).filter(x=>x.is_active).forEach(x=>excluded.add(String(x.product_id)));
      renderPickers();
      msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products and saved offer settings.';
@@ -2949,7 +2950,7 @@ async function fmAdminSaveOneRupeeOffer(){
  const msg=document.getElementById('fmOneRupeeAdminMsg');try{
   const offerName=(document.getElementById('fmOneRupeeName').value||'Special Product Offer').trim(),offerPrice=Number(document.getElementById('fmOneRupeePrice').value),bannerText=(document.getElementById('fmOneRupeeBannerText').value||'').trim(),threshold=Number(document.getElementById('fmOneRupeeThreshold').value),start=document.getElementById('fmOneRupeeStart').value,end=document.getElementById('fmOneRupeeEnd').value;const bannerImage=await fmOneRupeeUploadBannerIfNeeded();
   if(!(threshold>0))throw new Error('Enter a valid minimum product purchase amount.');if(!(offerPrice>0))throw new Error('Enter a valid special offer price.');if(!start||!end||new Date(end)<=new Date(start))throw new Error('Choose a valid start and end date/time.');
-  const picks=[...document.querySelectorAll('.fm-one-rupee-product:checked')].map(e=>({product_id:Number(e.dataset.product),variant_id:e.dataset.variant?Number(e.dataset.variant):null,is_active:true}));if(!picks.length)throw new Error('Select at least one product.');
+  const picks=[...document.querySelectorAll('.fm-one-rupee-product:checked')].map(e=>{const key=String(e.dataset.product)+':'+String(e.dataset.variant||''),price=Number(document.querySelector('.fm-one-rupee-item-price[data-key=\"'+key+'\"]')?.value);if(!(price>0))throw new Error('Enter a special offer price for every selected product / variant.');return {product_id:Number(e.dataset.product),variant_id:e.dataset.variant?Number(e.dataset.variant):null,offer_price:price,is_active:true};});if(!picks.length)throw new Error('Select at least one product.');
   const payload={id:true,offer_name:offerName,banner_text:bannerText,banner_image_url:bannerImage||null,min_purchase_amount:threshold,offer_price:offerPrice,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),is_active:!!document.getElementById('fmOneRupeeEnabled').checked,updated_at:new Date().toISOString()};
   const {error:se}=await fmSupabase.from('fm_one_rupee_offer_settings').upsert(payload,{onConflict:'id'});if(se)throw se;
   const {error:de}=await fmSupabase.from('fm_one_rupee_offer_products').delete().neq('id',0);if(de)throw de;
@@ -2957,7 +2958,7 @@ async function fmAdminSaveOneRupeeOffer(){
   const excluded=[...document.querySelectorAll('.fm-one-rupee-exclude:checked')].map(e=>({product_id:Number(e.dataset.product),is_active:true}));
   const {error:xe}=await fmSupabase.from('fm_one_rupee_offer_excluded_products').delete().neq('id',0);if(xe)throw xe;
   if(excluded.length){const {error:xi}=await fmSupabase.from('fm_one_rupee_offer_excluded_products').insert(excluded);if(xi)throw xi;}
-  msg.textContent='Offer settings, eligible products and excluded products saved successfully.';
+  msg.textContent='Offer settings, individual product prices, eligible products and excluded products saved successfully.';
  }catch(e){msg.textContent='Save failed: '+(e.message||e);}
 }
 </script>
