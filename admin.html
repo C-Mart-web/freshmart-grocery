@@ -502,7 +502,7 @@ body:not(.fm-admin-authenticated) .mobile-nav{display:none!important}
 <p class="hint">Here you can check Free Member, Daily Fresh categories and all membership plans together. This is a view-only summary; use the Spin Wheel Settings above to edit a category or plan.</p>
 <div id="fmPlanSpinOverview" class="tablewrap"><p class="empty">Loading plan-wise spin settings…</p></div>
 </div>
-<div class="card" style="margin-top:14px"><div class="section-head"><h2>🎁 Gift Claim Requests</h2><button class="btn btn-outline btn-sm" type="button" onclick="fmAdminLoadGiftClaims()">Refresh</button></div><p class="hint">Members' gift claims after meeting the minimum purchase condition. Review address and approve/reject.</p><div id="fmGiftClaimsMsg" class="hint"></div><div id="fmGiftClaimsList" class="tablewrap">Loading gift claim requests…</div></div><div class="card" style="margin-top:14px"><h2>Assign Coupon to Member</h2><div class="formgrid"><div class="field"><label>Member Username / Rupee Mart ID</label><input id="fmAssignCouponUser" placeholder="Enter member username or FM User ID"><small class="hint">Searches the member profile. Auth UUID is fetched automatically.</small></div><div class="field"><label>Coupon Code</label><input id="fmAssignCouponCode"></div></div><button class="btn btn-green" style="margin-top:10px" onclick="fmAdminAssignCoupon()">Assign Coupon</button><p id="fmAssignCouponMsg" class="hint"></p><hr><h2>Assign Scratch Card</h2><div class="formgrid"><div class="field"><label>Member Username / Rupee Mart ID</label><input id="fmScratchUser" placeholder="Enter member username or FM User ID"><small class="hint">Auth UUID is fetched automatically from the member profile.</small></div><div class="field"><label>Reward Type</label><select id="fmScratchType"><option value="wallet">Wallet Amount</option><option value="coupon">Coupon</option><option value="product">Product</option><option value="none">No Prize</option></select></div><div class="field"><label>Reward Value</label><input id="fmScratchValue"></div><div class="field"><label>Reward Label</label><input id="fmScratchLabel"></div></div><button class="btn btn-green" style="margin-top:10px" onclick="fmAdminAssignScratch()">Assign Scratch Card</button><p id="fmScratchAdminMsg" class="hint"></p><div class="card" style="margin-top:14px;border:1px solid #f0d58a"><h2 id="fmOneRupeeSectionTitle">Special Product Offer</h2><p class="hint">Eligible amount is calculated from regular product subtotal only. Coupon discount and delivery charges are ignored.</p><div class="formgrid"><div class="field"><label>Offer name / heading</label><input id="fmOneRupeeName" type="text" value="Special Product Offer" placeholder="Example: Tomato Special Offer"></div><div class="field"><label>Minimum product purchase (₹)</label><input id="fmOneRupeeThreshold" type="number" min="1" step="0.01" value="2000"></div><div class="field"><label>Default offer price (₹) — individual product prices below take priority</label><input id="fmOneRupeePrice" type="number" min="0" step="0.01" value="1"></div><div class="field"><label>Top banner message</label><input id="fmOneRupeeBannerText" type="text" placeholder="Shop more and get special products"></div><div class="field"><label>Upload banner image (optional)</label><input id="fmOneRupeeBannerFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="fmOneRupeePreviewBanner(this)" style="width:100%"><small class="hint">Choose JPG, PNG or WEBP from your phone gallery (max 5 MB).</small><img id="fmOneRupeeBannerPreview" alt="Offer banner preview" style="display:none;width:100%;max-height:160px;object-fit:contain;border:1px solid #e5e7eb;border-radius:10px;margin-top:8px"><button type="button" class="btn btn-outline btn-sm" id="fmOneRupeeRemoveBanner" style="display:none;margin-top:6px" onclick="fmOneRupeeRemoveBannerImage()">Remove banner image</button><input id="fmOneRupeeBannerImage" type="hidden"></div><div class="field"><label>Start date & time</label><input id="fmOneRupeeStart" type="datetime-local"></div><div class="field"><label>End date & time</label><input id="fmOneRupeeEnd" type="datetime-local"></div><div class="field"><label><input id="fmOneRupeeEnabled" type="checkbox" style="width:auto"> Enable offer</label></div></div><div class="field" style="margin-top:10px"><label>Search products</label><input id="fmOneRupeeProductSearch" type="search" placeholder="Type product name to search" oninput="fmOneRupeeFilterProducts()"><label style="margin-top:8px">Eligible products / variants</label><div id="fmOneRupeeProductPicker" class="hint">Loading products…</div><label style="margin-top:14px">Exclude products from offer calculation (e.g. Rice, Oil)</label><input id="fmOneRupeeExcludeSearch" type="search" placeholder="Search products to exclude" oninput="fmOneRupeeFilterExcludedProducts()"><div id="fmOneRupeeExcludePicker" class="hint">Loading excluded products…</div><small class="hint">Excluded products remain in the bill, but their value is not counted toward the offer threshold.</small></div><button class="btn btn-green" type="button" onclick="fmAdminSaveOneRupeeOffer()">Save Offer Settings</button><button class="btn btn-outline" type="button" onclick="fmAdminLoadOneRupeeOffer()">Refresh</button><p id="fmOneRupeeAdminMsg" class="hint"></p></div><hr><h2>Coupons & Offers List</h2><div id="fmAdminOffersList" class="hint">Loading…</div></div></section><section class="page" id="investments">
+<div class="card" style="margin-top:14px"><div class="section-head"><h2>🎁 Gift Claim Requests</h2><button class="btn btn-outline btn-sm" type="button" onclick="fmAdminLoadGiftClaims()">Refresh</button></div><p class="hint">Members' gift claims after meeting the minimum purchase condition. Review address and approve/reject.</p><div id="fmGiftClaimsMsg" class="hint"></div><div id="fmGiftClaimsList" class="tablewrap">Loading gift claim requests…</div></div><div class="card" style="margin-top:14px"><h2>Assign Coupon to Member</h2><div class="formgrid"><div class="field"><label>Member Username / Rupee Mart ID</label><input id="fmAssignCouponUser" placeholder="Enter member username or FM User ID"><small class="hint">Searches the member profile. Auth UUID is fetched automatically.</small></div><div class="field"><label>Coupon Code</label><input id="fmAssignCouponCode"></div></div><button class="btn btn-green" style="margin-top:10px" onclick="fmAdminAssignCoupon()">Assign Coupon</button><p id="fmAssignCouponMsg" class="hint"></p><hr><h2>Assign Scratch Card</h2><div class="formgrid"><div class="field"><label>Member Username / Rupee Mart ID</label><input id="fmScratchUser" placeholder="Enter member username or FM User ID"><small class="hint">Auth UUID is fetched automatically from the member profile.</small></div><div class="field"><label>Reward Type</label><select id="fmScratchType"><option value="wallet">Wallet Amount</option><option value="coupon">Coupon</option><option value="product">Product</option><option value="none">No Prize</option></select></div><div class="field"><label>Reward Value</label><input id="fmScratchValue"></div><div class="field"><label>Reward Label</label><input id="fmScratchLabel"></div></div><button class="btn btn-green" style="margin-top:10px" onclick="fmAdminAssignScratch()">Assign Scratch Card</button><p id="fmScratchAdminMsg" class="hint"></p><div class="card" style="margin-top:14px;border:1px solid #f0d58a"><h2 id="fmOneRupeeSectionTitle">Special Product Offer</h2><p class="hint">Eligible amount is calculated from regular product subtotal only. Coupon discount and delivery charges are ignored.</p><div class="formgrid"><div class="field"><label>Offer name / heading</label><input id="fmOneRupeeName" type="text" value="Special Product Offer" placeholder="Example: Tomato Special Offer"></div><div class="field"><label>Minimum product purchase (₹)</label><input id="fmOneRupeeThreshold" type="number" min="1" step="0.01" value="2000"></div><div class="field"><label>Special offer price (₹)</label><input id="fmOneRupeePrice" type="number" min="0.01" step="0.01" value="1"></div><div class="field"><label>Top banner message</label><input id="fmOneRupeeBannerText" type="text" placeholder="Shop more and get special products"></div><div class="field"><label>Upload banner image (optional)</label><input id="fmOneRupeeBannerFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="fmOneRupeePreviewBanner(this)" style="width:100%"><small class="hint">Choose JPG, PNG or WEBP from your phone gallery (max 5 MB).</small><img id="fmOneRupeeBannerPreview" alt="Offer banner preview" style="display:none;width:100%;max-height:160px;object-fit:contain;border:1px solid #e5e7eb;border-radius:10px;margin-top:8px"><button type="button" class="btn btn-outline btn-sm" id="fmOneRupeeRemoveBanner" style="display:none;margin-top:6px" onclick="fmOneRupeeRemoveBannerImage()">Remove banner image</button><input id="fmOneRupeeBannerImage" type="hidden"></div><div class="field"><label>Start date & time</label><input id="fmOneRupeeStart" type="datetime-local"></div><div class="field"><label>End date & time</label><input id="fmOneRupeeEnd" type="datetime-local"></div><div class="field"><label><input id="fmOneRupeeEnabled" type="checkbox" style="width:auto"> Enable offer</label></div></div><div class="field" style="margin-top:10px"><label>Search products</label><input id="fmOneRupeeProductSearch" type="search" placeholder="Type product name to search" oninput="fmOneRupeeFilterProducts()"><label style="margin-top:8px">Eligible products / variants</label><div id="fmOneRupeeProductPicker" class="hint">Loading products…</div><label style="margin-top:14px">Exclude products from offer calculation (e.g. Rice, Oil)</label><input id="fmOneRupeeExcludeSearch" type="search" placeholder="Search products to exclude" oninput="fmOneRupeeFilterExcludedProducts()"><div id="fmOneRupeeExcludePicker" class="hint">Loading excluded products…</div><small class="hint">Excluded products remain in the bill, but their value is not counted toward the offer threshold.</small></div><button class="btn btn-green" type="button" onclick="fmAdminSaveOneRupeeOffer()">Save Offer Settings</button><button class="btn btn-outline" type="button" onclick="fmAdminLoadOneRupeeOffer()">Refresh</button><p id="fmOneRupeeAdminMsg" class="hint"></p></div><hr><h2>Coupons & Offers List</h2><div id="fmAdminOffersList" class="hint">Loading…</div></div></section><section class="page" id="investments">
  <div class="welcome"><div><h1>Investment ROI</h1><p>Manage separate investment plans, requests, ROI progress and withdrawals.</p></div>
  <button class="btn btn-outline" type="button" onclick="fmInvAdminLoad()">Refresh</button></div>
  <div class="note">Investment Wallet is separate from Membership ROI and other wallets. Only activate genuine, verified requests. Principal is credited first on Monday–Friday only. Extra income starts on the next working day after principal completion. Each activated investment keeps its own saved terms.</div>
@@ -2815,85 +2815,42 @@ async function fmAdminLoadOneRupeeOffer(){
  if(!msg)return;
  if(typeof fmSupabase==='undefined'||!fmSupabase){
    msg.textContent='Supabase client is not ready. Refresh the page and sign in again.';
-   if(box)box.textContent=msg.textContent;
-   if(exbox)exbox.textContent=msg.textContent;
-   return;
+   if(box)box.textContent=msg.textContent;if(exbox)exbox.textContent=msg.textContent;return;
  }
- if(box)box.textContent='Loading products…';
- if(exbox)exbox.textContent='Loading excluded products…';
+ if(box)box.textContent='Loading products…';if(exbox)exbox.textContent='Loading excluded products…';
  msg.textContent='Connecting to product catalog…';
- const selected=new Set();
- const excluded=new Set();
- let variantRows=[];
+ const selected=new Set(),excluded=new Set();let variantRows=[];
+ const timed=(promise,label,ms=10000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' request timed out. Check Supabase connection / RLS.')),ms))]);
  const renderPickers=()=>{
    const products=fmOneRupeeProductsCache||[];
    if(box)box.innerHTML=products.length?'<div class="fm-one-rupee-search-hint" style="padding:8px 0;color:#718078">Type a product name above to see matching products.</div>'+products.map(x=>{
      const vs=variantRows.filter(v=>String(v.product_id)===String(x.id));
-     if(vs.length){
-       return `<div class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;padding:7px 0;border-bottom:1px solid #edf1ed"><b>${fmAdmEsc(x.product_name)}</b><div style="padding-left:10px">${vs.map(v=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="${v.id}" ${selected.has(String(x.id)+':'+String(v.id))?'checked':''} style="width:auto"> ${fmAdmEsc(v.variant_name||v.unit||'Variant')} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:${v.id}" value="${fmOneRupeeItemPrices[String(x.id)+':'+String(v.id)]??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`).join('')}</div></div>`;
-     }
+     if(vs.length)return `<div class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;padding:7px 0;border-bottom:1px solid #edf1ed"><b>${fmAdmEsc(x.product_name)}</b><div style="padding-left:10px">${vs.map(v=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="${v.id}" ${selected.has(String(x.id)+':'+String(v.id))?'checked':''} style="width:auto"> ${fmAdmEsc(v.variant_name||v.unit||'Variant')} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:${v.id}" value="${fmOneRupeeItemPrices[String(x.id)+':'+String(v.id)]??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`).join('')}</div></div>`;
      return `<label class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="" ${selected.has(String(x.id)+':')?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:" value="${fmOneRupeeItemPrices[String(x.id)+':']??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`;
    }).join(''):'No active products found.';
    if(exbox)exbox.innerHTML=products.length?'<div class="fm-one-rupee-exclude-search-hint" style="padding:8px 0;color:#718078">Type a product name above to see matching products.</div>'+products.map(x=>`<label class="fm-one-rupee-exclude-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-exclude" data-product="${x.id}" ${excluded.has(String(x.id))?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)}</label>`).join(''):'No active products found.';
-   fmOneRupeeFilterProducts();
-   fmOneRupeeFilterExcludedProducts();
+   fmOneRupeeFilterProducts();fmOneRupeeFilterExcludedProducts();
  };
  try{
-   // Reuse the catalogue already loaded by the Admin Products module.
-   // Avoids a second fm_products request that can hang on mobile browsers.
-   if((typeof fmAdminProducts==='undefined'||!Array.isArray(fmAdminProducts)||!fmAdminProducts.length)
-      && typeof loadAdminProducts==='function'){
-     await loadAdminProducts();
-   }
-   const adminProducts=(typeof fmAdminProducts!=='undefined'&&Array.isArray(fmAdminProducts))?fmAdminProducts:[];
-   if(!adminProducts.length){
-     const status=document.getElementById('productListMsg')?.textContent||'';
-     throw new Error(status.includes('Could not load')?status:'Admin product catalogue is empty/not loaded. Open Products & Categories and press Refresh.');
-   }
-   fmOneRupeeProductsCache=adminProducts.filter(x=>x&&x.is_active!==false).map(x=>({
-     id:x.id,product_name:x.product_name,is_active:x.is_active
-   }));
-   // Variants are already attached to each product by loadAdminProducts().
-   variantRows=adminProducts.flatMap(p=>(p.fm_product_variants||[])
-     .filter(v=>v.is_active!==false).map(v=>({...v,product_id:v.product_id??p.id})));
-   renderPickers();
-   msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products. Search and select eligible / excluded products.';
-   // Settings are loaded separately so a settings/RLS issue cannot block product search.
-   try{
-     const [s,p,ex]=await Promise.all([
-       fmSupabase.from('fm_one_rupee_offer_settings').select('*').eq('id',true).maybeSingle(),
-       fmSupabase.from('fm_one_rupee_offer_products').select('product_id,variant_id,is_active,offer_price'),
-       fmSupabase.from('fm_one_rupee_offer_excluded_products').select('product_id,is_active')
-     ]);
-     if(s.error)throw new Error('Offer settings: '+s.error.message);
-     if(p.error)throw new Error('Eligible product selections: '+p.error.message);
-     if(ex.error)throw new Error('Excluded product selections: '+ex.error.message);
-     const setting=s.data||{};
-     const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??'';};
-     set('fmOneRupeeName',setting.offer_name||'Special Product Offer');
-     set('fmOneRupeeBannerText',setting.banner_text||'');
-     set('fmOneRupeeBannerImage',setting.banner_image_url||'');
-     fmOneRupeeSetBannerPreview(setting.banner_image_url||'');
-     set('fmOneRupeePrice',setting.offer_price??1);
-     set('fmOneRupeeThreshold',setting.min_purchase_amount||2000);
-     set('fmOneRupeeStart',setting.starts_at?new Date(setting.starts_at).toISOString().slice(0,16):'');
-     set('fmOneRupeeEnd',setting.ends_at?new Date(setting.ends_at).toISOString().slice(0,16):'');
-     const enabled=document.getElementById('fmOneRupeeEnabled');if(enabled)enabled.checked=!!setting.is_active;
-     (p.data||[]).filter(x=>x.is_active).forEach(x=>{const k=String(x.product_id)+':'+String(x.variant_id||'');selected.add(k);fmOneRupeeItemPrices[k]=x.offer_price??'';});
-     (ex.data||[]).filter(x=>x.is_active).forEach(x=>excluded.add(String(x.product_id)));
-     renderPickers();
-     msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products and saved offer settings.';
-   }catch(settingsError){
-     msg.textContent='Products loaded. Offer settings could not load: '+(settingsError.message||settingsError);
-     console.error('₹1 offer settings:',settingsError);
-   }
- }catch(e){
-   const errorText=(e&&e.message)||String(e)||'Unknown database error';
-   if(box)box.textContent='Could not load products: '+errorText;
-   if(exbox)exbox.textContent='Could not load products: '+errorText;
-   msg.textContent='Product loading failed: '+errorText;
-   console.error('₹1 offer loader:',e);
- }
+   // Fetch product names directly with a timeout; do not depend on the main admin catalogue loader.
+   const pr=await timed(fmSupabase.from('fm_products').select('id,product_name,is_active').eq('is_active',true).order('product_name').limit(1000),'Product catalog');
+   if(pr.error)throw new Error('Product catalog: '+pr.error.message);
+   fmOneRupeeProductsCache=pr.data||[];renderPickers();
+   if(!fmOneRupeeProductsCache.length){msg.textContent='Product query succeeded, but no active products returned. Check active status / RLS.';return;}
+   msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products. Loading variants and saved offer settings…';
+   const vp=timed(fmSupabase.from('fm_product_variants').select('id,product_id,variant_name,unit,is_active,sort_order').eq('is_active',true).order('sort_order').limit(3000),'Product variants',8000).then(r=>{if(r.error)throw r.error;variantRows=r.data||[];renderPickers();}).catch(e=>{console.error('Offer variants:',e);msg.textContent='Products loaded; variants failed: '+(e.message||e);});
+   const sp=timed(Promise.all([
+     fmSupabase.from('fm_one_rupee_offer_settings').select('*').eq('id',true).maybeSingle(),
+     fmSupabase.from('fm_one_rupee_offer_products').select('product_id,variant_id,is_active,offer_price'),
+     fmSupabase.from('fm_one_rupee_offer_excluded_products').select('product_id,is_active')
+   ]),'Saved offer settings',10000).then(([s,p,ex])=>{
+     if(s.error)throw new Error('Offer settings: '+s.error.message);if(p.error)throw new Error('Eligible selections: '+p.error.message);if(ex.error)throw new Error('Excluded selections: '+ex.error.message);
+     const setting=s.data||{},set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??'';};
+     set('fmOneRupeeName',setting.offer_name||'Special Product Offer');set('fmOneRupeeBannerText',setting.banner_text||'');set('fmOneRupeeBannerImage',setting.banner_image_url||'');fmOneRupeeSetBannerPreview(setting.banner_image_url||'');set('fmOneRupeePrice',setting.offer_price??'');set('fmOneRupeeThreshold',setting.min_purchase_amount||2000);set('fmOneRupeeStart',setting.starts_at?new Date(setting.starts_at).toISOString().slice(0,16):'');set('fmOneRupeeEnd',setting.ends_at?new Date(setting.ends_at).toISOString().slice(0,16):'');const enabled=document.getElementById('fmOneRupeeEnabled');if(enabled)enabled.checked=!!setting.is_active;
+     (p.data||[]).filter(x=>x.is_active).forEach(x=>{const k=String(x.product_id)+':'+String(x.variant_id||'');selected.add(k);fmOneRupeeItemPrices[k]=x.offer_price??'';});(ex.data||[]).filter(x=>x.is_active).forEach(x=>excluded.add(String(x.product_id)));renderPickers();
+   }).catch(e=>{msg.textContent='Products loaded, but offer settings failed: '+(e.message||e);console.error('₹ offer settings:',e);});
+   await Promise.all([vp,sp]);if(!msg.textContent.includes('failed'))msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products. Search and select eligible / excluded products.';
+ }catch(e){const errorText=(e&&e.message)||String(e)||'Unknown database error';if(box)box.textContent='Could not load products: '+errorText;if(exbox)exbox.textContent='Could not load products: '+errorText;msg.textContent='Product loading failed: '+errorText;console.error('₹ offer loader:',e);}
 }
 function fmOneRupeeFilterProducts(){
  const q=(document.getElementById('fmOneRupeeProductSearch')?.value||'').trim().toLowerCase();
@@ -2949,10 +2906,9 @@ async function fmOneRupeeUploadBannerIfNeeded(){
 async function fmAdminSaveOneRupeeOffer(){
  const msg=document.getElementById('fmOneRupeeAdminMsg');try{
   const offerName=(document.getElementById('fmOneRupeeName').value||'Special Product Offer').trim(),offerPrice=Number(document.getElementById('fmOneRupeePrice').value),bannerText=(document.getElementById('fmOneRupeeBannerText').value||'').trim(),threshold=Number(document.getElementById('fmOneRupeeThreshold').value),start=document.getElementById('fmOneRupeeStart').value,end=document.getElementById('fmOneRupeeEnd').value;const bannerImage=await fmOneRupeeUploadBannerIfNeeded();
-  if(!(threshold>0))throw new Error('Enter a valid minimum product purchase amount.');if(!start||!end||new Date(end)<=new Date(start))throw new Error('Choose a valid start and end date/time.');
+  if(!(threshold>0))throw new Error('Enter a valid minimum product purchase amount.');if(!(offerPrice>0))throw new Error('Enter a valid special offer price.');if(!start||!end||new Date(end)<=new Date(start))throw new Error('Choose a valid start and end date/time.');
   const picks=[...document.querySelectorAll('.fm-one-rupee-product:checked')].map(e=>{const key=String(e.dataset.product)+':'+String(e.dataset.variant||''),price=Number(document.querySelector('.fm-one-rupee-item-price[data-key=\"'+key+'\"]')?.value);if(!(price>0))throw new Error('Enter a special offer price for every selected product / variant.');return {product_id:Number(e.dataset.product),variant_id:e.dataset.variant?Number(e.dataset.variant):null,offer_price:price,is_active:true};});if(!picks.length)throw new Error('Select at least one product.');
-  const effectiveDefaultPrice=offerPrice>0?offerPrice:picks[0].offer_price;
-  const payload={id:true,offer_name:offerName,banner_text:bannerText,banner_image_url:bannerImage||null,min_purchase_amount:threshold,offer_price:effectiveDefaultPrice,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),is_active:!!document.getElementById('fmOneRupeeEnabled').checked,updated_at:new Date().toISOString()};
+  const payload={id:true,offer_name:offerName,banner_text:bannerText,banner_image_url:bannerImage||null,min_purchase_amount:threshold,offer_price:offerPrice,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString(),is_active:!!document.getElementById('fmOneRupeeEnabled').checked,updated_at:new Date().toISOString()};
   const {error:se}=await fmSupabase.from('fm_one_rupee_offer_settings').upsert(payload,{onConflict:'id'});if(se)throw se;
   const {error:de}=await fmSupabase.from('fm_one_rupee_offer_products').delete().neq('id',0);if(de)throw de;
   const {error:ie}=await fmSupabase.from('fm_one_rupee_offer_products').insert(picks);if(ie)throw ie;
