@@ -2815,42 +2815,88 @@ async function fmAdminLoadOneRupeeOffer(){
  if(!msg)return;
  if(typeof fmSupabase==='undefined'||!fmSupabase){
    msg.textContent='Supabase client is not ready. Refresh the page and sign in again.';
-   if(box)box.textContent=msg.textContent;if(exbox)exbox.textContent=msg.textContent;return;
+   if(box)box.textContent=msg.textContent;
+   if(exbox)exbox.textContent=msg.textContent;
+   return;
  }
- if(box)box.textContent='Loading products…';if(exbox)exbox.textContent='Loading excluded products…';
- msg.textContent='Connecting to product catalog…';
- const selected=new Set(),excluded=new Set();let variantRows=[];
- const timed=(promise,label,ms=10000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' request timed out. Check Supabase connection / RLS.')),ms))]);
+ if(box)box.textContent='Loading products…';
+ if(exbox)exbox.textContent='Loading excluded products…';
+ msg.textContent='Loading product names from fm_products…';
+ const selected=new Set();
+ const excluded=new Set();
+ let variantRows=[];
  const renderPickers=()=>{
    const products=fmOneRupeeProductsCache||[];
    if(box)box.innerHTML=products.length?'<div class="fm-one-rupee-search-hint" style="padding:8px 0;color:#718078">Type a product name above to see matching products.</div>'+products.map(x=>{
      const vs=variantRows.filter(v=>String(v.product_id)===String(x.id));
-     if(vs.length)return `<div class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;padding:7px 0;border-bottom:1px solid #edf1ed"><b>${fmAdmEsc(x.product_name)}</b><div style="padding-left:10px">${vs.map(v=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="${v.id}" ${selected.has(String(x.id)+':'+String(v.id))?'checked':''} style="width:auto"> ${fmAdmEsc(v.variant_name||v.unit||'Variant')} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:${v.id}" value="${fmOneRupeeItemPrices[String(x.id)+':'+String(v.id)]??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`).join('')}</div></div>`;
+     if(vs.length){
+       return `<div class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;padding:7px 0;border-bottom:1px solid #edf1ed"><b>${fmAdmEsc(x.product_name)}</b><div style="padding-left:10px">${vs.map(v=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="${v.id}" ${selected.has(String(x.id)+':'+String(v.id))?'checked':''} style="width:auto"> ${fmAdmEsc(v.variant_name||v.unit||'Variant')} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:${v.id}" value="${fmOneRupeeItemPrices[String(x.id)+':'+String(v.id)]??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`).join('')}</div></div>`;
+     }
      return `<label class="fm-one-rupee-product-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-product" data-product="${x.id}" data-variant="" ${selected.has(String(x.id)+':')?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)} <span style="margin-left:auto">Offer ₹ <input type="number" min="0.01" step="0.01" class="fm-one-rupee-item-price" data-key="${x.id}:" value="${fmOneRupeeItemPrices[String(x.id)+':']??''}" placeholder="price" style="width:90px;padding:5px"></span></label>`;
    }).join(''):'No active products found.';
    if(exbox)exbox.innerHTML=products.length?'<div class="fm-one-rupee-exclude-search-hint" style="padding:8px 0;color:#718078">Type a product name above to see matching products.</div>'+products.map(x=>`<label class="fm-one-rupee-exclude-row" data-search="${fmAdmEsc((x.product_name||'').toLowerCase())}" style="display:none;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1ed"><input type="checkbox" class="fm-one-rupee-exclude" data-product="${x.id}" ${excluded.has(String(x.id))?'checked':''} style="width:auto"> ${fmAdmEsc(x.product_name)}</label>`).join(''):'No active products found.';
-   fmOneRupeeFilterProducts();fmOneRupeeFilterExcludedProducts();
+   fmOneRupeeFilterProducts();
+   fmOneRupeeFilterExcludedProducts();
  };
  try{
-   // Fetch product names directly with a timeout; do not depend on the main admin catalogue loader.
-   const pr=await timed(fmSupabase.from('fm_products').select('id,product_name,is_active').eq('is_active',true).order('product_name').limit(1000),'Product catalog');
-   if(pr.error)throw new Error('Product catalog: '+pr.error.message);
-   fmOneRupeeProductsCache=pr.data||[];renderPickers();
-   if(!fmOneRupeeProductsCache.length){msg.textContent='Product query succeeded, but no active products returned. Check active status / RLS.';return;}
-   msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products. Loading variants and saved offer settings…';
-   const vp=timed(fmSupabase.from('fm_product_variants').select('id,product_id,variant_name,unit,is_active,sort_order').eq('is_active',true).order('sort_order').limit(3000),'Product variants',8000).then(r=>{if(r.error)throw r.error;variantRows=r.data||[];renderPickers();}).catch(e=>{console.error('Offer variants:',e);msg.textContent='Products loaded; variants failed: '+(e.message||e);});
-   const sp=timed(Promise.all([
-     fmSupabase.from('fm_one_rupee_offer_settings').select('*').eq('id',true).maybeSingle(),
-     fmSupabase.from('fm_one_rupee_offer_products').select('product_id,variant_id,is_active,offer_price'),
-     fmSupabase.from('fm_one_rupee_offer_excluded_products').select('product_id,is_active')
-   ]),'Saved offer settings',10000).then(([s,p,ex])=>{
-     if(s.error)throw new Error('Offer settings: '+s.error.message);if(p.error)throw new Error('Eligible selections: '+p.error.message);if(ex.error)throw new Error('Excluded selections: '+ex.error.message);
-     const setting=s.data||{},set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??'';};
-     set('fmOneRupeeName',setting.offer_name||'Special Product Offer');set('fmOneRupeeBannerText',setting.banner_text||'');set('fmOneRupeeBannerImage',setting.banner_image_url||'');fmOneRupeeSetBannerPreview(setting.banner_image_url||'');set('fmOneRupeePrice',setting.offer_price??'');set('fmOneRupeeThreshold',setting.min_purchase_amount||2000);set('fmOneRupeeStart',setting.starts_at?new Date(setting.starts_at).toISOString().slice(0,16):'');set('fmOneRupeeEnd',setting.ends_at?new Date(setting.ends_at).toISOString().slice(0,16):'');const enabled=document.getElementById('fmOneRupeeEnabled');if(enabled)enabled.checked=!!setting.is_active;
-     (p.data||[]).filter(x=>x.is_active).forEach(x=>{const k=String(x.product_id)+':'+String(x.variant_id||'');selected.add(k);fmOneRupeeItemPrices[k]=x.offer_price??'';});(ex.data||[]).filter(x=>x.is_active).forEach(x=>excluded.add(String(x.product_id)));renderPickers();
-   }).catch(e=>{msg.textContent='Products loaded, but offer settings failed: '+(e.message||e);console.error('₹ offer settings:',e);});
-   await Promise.all([vp,sp]);if(!msg.textContent.includes('failed'))msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products. Search and select eligible / excluded products.';
- }catch(e){const errorText=(e&&e.message)||String(e)||'Unknown database error';if(box)box.textContent='Could not load products: '+errorText;if(exbox)exbox.textContent='Could not load products: '+errorText;msg.textContent='Product loading failed: '+errorText;console.error('₹ offer loader:',e);}
+   // Load a lightweight catalogue directly for this offer picker. Do not depend
+   // on the full Admin Products screen (which loads category, image and stock
+   // fields and may fail/stall independently on mobile).
+   const productResult=await fmSupabase.from('fm_products')
+     .select('id,product_name,is_active').eq('is_active',true).order('product_name');
+   if(productResult.error)throw new Error('Product catalogue query failed: '+productResult.error.message);
+   const adminProducts=productResult.data||[];
+   if(!adminProducts.length)throw new Error('No active products returned from fm_products. Check table access/RLS.');
+   fmOneRupeeProductsCache=adminProducts.map(x=>({id:x.id,product_name:x.product_name,is_active:x.is_active}));
+   const productIds=adminProducts.map(x=>x.id);
+   // Fetch variants in chunks to avoid URL/request limits with a large catalogue.
+   variantRows=[];
+   for(let i=0;i<productIds.length;i+=150){
+     const batch=productIds.slice(i,i+150);
+     const vr=await fmSupabase.from('fm_product_variants')
+       .select('id,product_id,variant_name,unit,is_active,sort_order')
+       .in('product_id',batch).eq('is_active',true).order('sort_order');
+     if(vr.error)throw new Error('Product variants query failed: '+vr.error.message);
+     variantRows.push(...(vr.data||[]));
+   }
+   renderPickers();
+   msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products and '+variantRows.length+' variants. Search and select eligible / excluded products.';
+   // Settings are loaded separately so a settings/RLS issue cannot block product search.
+   try{
+     const [s,p,ex]=await Promise.all([
+       fmSupabase.from('fm_one_rupee_offer_settings').select('*').eq('id',true).maybeSingle(),
+       fmSupabase.from('fm_one_rupee_offer_products').select('product_id,variant_id,is_active,offer_price'),
+       fmSupabase.from('fm_one_rupee_offer_excluded_products').select('product_id,is_active')
+     ]);
+     if(s.error)throw new Error('Offer settings: '+s.error.message);
+     if(p.error)throw new Error('Eligible product selections: '+p.error.message);
+     if(ex.error)throw new Error('Excluded product selections: '+ex.error.message);
+     const setting=s.data||{};
+     const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??'';};
+     set('fmOneRupeeName',setting.offer_name||'Special Product Offer');
+     set('fmOneRupeeBannerText',setting.banner_text||'');
+     set('fmOneRupeeBannerImage',setting.banner_image_url||'');
+     fmOneRupeeSetBannerPreview(setting.banner_image_url||'');
+     set('fmOneRupeePrice',setting.offer_price??1);
+     set('fmOneRupeeThreshold',setting.min_purchase_amount||2000);
+     set('fmOneRupeeStart',setting.starts_at?new Date(setting.starts_at).toISOString().slice(0,16):'');
+     set('fmOneRupeeEnd',setting.ends_at?new Date(setting.ends_at).toISOString().slice(0,16):'');
+     const enabled=document.getElementById('fmOneRupeeEnabled');if(enabled)enabled.checked=!!setting.is_active;
+     (p.data||[]).filter(x=>x.is_active).forEach(x=>{const k=String(x.product_id)+':'+String(x.variant_id||'');selected.add(k);fmOneRupeeItemPrices[k]=x.offer_price??'';});
+     (ex.data||[]).filter(x=>x.is_active).forEach(x=>excluded.add(String(x.product_id)));
+     renderPickers();
+     msg.textContent='Loaded '+fmOneRupeeProductsCache.length+' products and saved offer settings.';
+   }catch(settingsError){
+     msg.textContent='Products loaded. Offer settings could not load: '+(settingsError.message||settingsError);
+     console.error('₹1 offer settings:',settingsError);
+   }
+ }catch(e){
+   const errorText=(e&&e.message)||String(e)||'Unknown database error';
+   if(box)box.textContent='Could not load products: '+errorText;
+   if(exbox)exbox.textContent='Could not load products: '+errorText;
+   msg.textContent='Product loading failed: '+errorText;
+   console.error('₹1 offer loader:',e);
+ }
 }
 function fmOneRupeeFilterProducts(){
  const q=(document.getElementById('fmOneRupeeProductSearch')?.value||'').trim().toLowerCase();
